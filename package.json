@@ -1,0 +1,18 @@
+{
+  "name": "@truco-will/workspace",
+  "private": true,
+  "packageManager": "npm@11.20.0",
+  "workspaces": [
+    "modules/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "format": "prettier --write \"modules/*/src/**/*.ts\""
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "turbo": "^2.0.0",
+    "typescript": "^5.0.0"
+  }
+}

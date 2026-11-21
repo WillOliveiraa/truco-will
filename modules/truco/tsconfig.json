@@ -5,10 +5,13 @@
     "strict": true,
     "declaration": true,
     "noEmitOnError": true,
-    "rootDir": "src",
-    "outDir": "dist"
+    "paths": {
+      "@/test/*": ["./test/*"],
+      "@/*": ["./src/*"]
+    }
   },
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "test/**/*.ts"
   ]
 }

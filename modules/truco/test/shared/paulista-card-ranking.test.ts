@@ -12,7 +12,7 @@ describe('Raking de Cartas Paulista', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
 		const isManilha = ranking.checkIsManilha(qHearts);
 		expect(isManilha).toBe(true);
-		expect(ranking.manilhaRank).toEqual(qHearts);
+		expect(ranking.manilhaRank).toMatchObject({ rank: 'Q', suit: 'hearts' });
 		expect(ranking.turnCardRank).toEqual('7');
 		expect(ranking.turnCardSuit).toEqual('hearts');
 	});
@@ -22,7 +22,7 @@ describe('Raking de Cartas Paulista', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
 		const isManilha = ranking.checkIsManilha(jHearts);
 		expect(isManilha).toBe(false);
-		expect(ranking.manilhaRank).toEqual(qHearts);
+		expect(ranking.manilhaRank).toMatchObject({ rank: 'Q', suit: 'hearts' });
 		expect(ranking.turnCardRank).toEqual('7');
 		expect(ranking.turnCardSuit).toEqual('hearts');
 	});

@@ -1,5 +1,5 @@
+import { Card } from '@/card/card';
 import { MANILHAS_SUITS, PAULISTA_RANK_ORDER } from '@/shared/constants/constants';
-import { Card } from '@/shared/vo/card';
 
 export class PaulistaCardRanking {
 	readonly turnCard: Card;

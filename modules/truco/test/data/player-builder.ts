@@ -1,12 +1,12 @@
-import { Player, PlayerProps } from '@/player';
+import { IPlayerProps, Player } from '@/player';
 import { Id } from '@/shared/vo';
 
 import { faker } from '@faker-js/faker';
 
 export default class PlayerBuilder {
-	private constructor(private readonly props: PlayerProps) {}
+	private constructor(private readonly props: IPlayerProps) {}
 
-	static create(id?: string, nickname?: string) {
+	static create(id?: string, nickname?: string): PlayerBuilder {
 		return new PlayerBuilder({
 			id: id ?? Id.new.value,
 			nickname: nickname ?? faker.person.fullName(),

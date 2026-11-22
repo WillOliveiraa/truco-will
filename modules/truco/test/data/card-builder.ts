@@ -1,8 +1,8 @@
 import { MANILHAS_SUITS, PAULISTA_RANK_ORDER, type TRank, type TSuit } from '@/shared/constants';
-import { Card, type TCardProps } from '@/shared/vo';
+import { Card, type ICardProps } from '@/shared/vo';
 
 export default class CardBuilder {
-	private constructor(private readonly props: TCardProps) {}
+	private constructor(private readonly props: ICardProps) {}
 
 	static create(rank?: TRank, suit?: TSuit) {
 		return new CardBuilder({

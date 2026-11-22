@@ -1,6 +1,6 @@
 import { type TSuit } from '@/index';
-import CardBuilder from '@/shared/data/card-builder';
 import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
+import CardBuilder from '@/test/data/card-builder';
 import { describe, expect, test } from '@jest/globals';
 
 describe('Raking de Cartas Paulista', () => {

@@ -1,4 +1,4 @@
-import CardBuilder from '@/shared/data/card-builder';
+import CardBuilder from '@/test/data/card-builder';
 import { describe, expect, jest, test } from '@jest/globals';
 
 describe('Carta (Card)', () => {

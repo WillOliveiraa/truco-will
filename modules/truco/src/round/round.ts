@@ -28,10 +28,10 @@ export class Round {
 	}
 
 	moveContainsPlayer(player: Player): boolean {
-		return this._moves.some((move) => move.player === player);
+		return this._moves.some((move) => move.player.id.equals(player.id));
 	}
 
-	get moves(): Move[] {
-		return this._moves;
+	get moves(): readonly Move[] {
+		return [...this._moves];
 	}
 }

@@ -50,6 +50,6 @@ export class PaulistaCardRanking {
 	get manilhaRank(): Card {
 		const turnCardIndex = PAULISTA_RANK_ORDER.indexOf(this.turnCard.rank);
 		const manilhaIndex = (turnCardIndex + 1) % PAULISTA_RANK_ORDER.length;
-		return new Card(PAULISTA_RANK_ORDER[manilhaIndex], this.turnCard.suit);
+		return new Card({ rank: PAULISTA_RANK_ORDER[manilhaIndex], suit: this.turnCard.suit });
 	}
 }

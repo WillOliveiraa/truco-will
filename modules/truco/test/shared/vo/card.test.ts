@@ -1,20 +1,40 @@
-import { Card } from '@/index';
-import { describe, expect, test } from '@jest/globals';
+import CardBuilder from '@/shared/data/card-builder';
+import { describe, expect, jest, test } from '@jest/globals';
 
 describe('Carta (Card)', () => {
+	const sevenHearts = CardBuilder.create('7', 'hearts').now();
+
 	test('Considera iguais duas cartas com o mesmo valor e naipe', () => {
-		expect(new Card('7', 'hearts').equals(new Card('7', 'hearts'))).toBe(true);
+		const anotherSevenHearts = CardBuilder.create('7', 'hearts').now();
+		expect(sevenHearts.equals(anotherSevenHearts)).toBe(true);
 	});
 
 	test('Distingue cartas com naipes diferentes', () => {
-		expect(new Card('7', 'hearts').equals(new Card('7', 'spades'))).toBe(false);
+		const sevenSpades = CardBuilder.create('7', 'spades').now();
+		expect(sevenHearts.equals(sevenSpades)).toBe(false);
 	});
 
 	test('Distingue cartas com valores diferentes', () => {
-		expect(new Card('7', 'hearts').notEquals(new Card('6', 'hearts'))).toBe(true);
+		const sixHearts = CardBuilder.create('6', 'hearts').now();
+		expect(sevenHearts.notEquals(sixHearts)).toBe(true);
 	});
 
-	// test('Dada uma vira três de ouros, quando comparo quatro de paus com três de copas, então quatro de paus vence.', () => {
-	// 	expect(new Card('4', 'clubs').equals(new Card('3', 'hearts'))).toBe(false);
-	// });
+	test('Considera duas cartas aleatórias com valores e naipes diferentes', () => {
+		const random = jest.spyOn(Math, 'random');
+
+		try {
+			random.mockReturnValue(0);
+			const firstCard = CardBuilder.create().now();
+
+			random.mockReturnValue(0.99);
+			const secondCard = CardBuilder.create().now();
+
+			expect(firstCard).toMatchObject({ rank: '4', suit: 'clubs' });
+			expect(secondCard).toMatchObject({ rank: '3', suit: 'diamonds' });
+			expect(firstCard.equals(secondCard)).toBe(false);
+			expect(firstCard.notEquals(secondCard)).toBe(true);
+		} finally {
+			random.mockRestore();
+		}
+	});
 });

@@ -1,8 +1,8 @@
 import { Id } from '@/shared/vo/id';
 
 export interface PlayerProps {
-	id: string;
-	name: string;
+	id?: string;
+	name?: string;
 }
 
 export class Player {

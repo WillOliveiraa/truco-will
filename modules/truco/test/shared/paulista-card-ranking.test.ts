@@ -1,32 +1,35 @@
-import { Card, type TSuit } from '@/index';
+import { type TSuit } from '@/index';
+import CardBuilder from '@/shared/data/card-builder';
 import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import { describe, expect, test } from '@jest/globals';
 
 describe('Raking de Cartas Paulista', () => {
-	const turnCard = new Card('7', 'hearts');
+	const sevenHearts = CardBuilder.create('7', 'hearts').now();
+	const turnCard = sevenHearts;
+	const qHearts = CardBuilder.create('Q', 'hearts').now();
 
 	test('Dado um determinado vira, verificar se uma carta é uma manilha', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
-		const isManilha = ranking.checkIsManilha(new Card('Q', 'hearts'));
+		const isManilha = ranking.checkIsManilha(qHearts);
 		expect(isManilha).toBe(true);
-		expect(ranking.manilhaRank).toEqual(new Card('Q', 'hearts'));
+		expect(ranking.manilhaRank).toEqual(qHearts);
 		expect(ranking.turnCardRank).toEqual('7');
 		expect(ranking.turnCardSuit).toEqual('hearts');
 	});
 
 	test('Dado um determinado vira, verificar se uma carta não é uma manilha', () => {
+		const jHearts = CardBuilder.create('J', 'hearts').now();
 		const ranking = new PaulistaCardRanking(turnCard);
-		const isManilha = ranking.checkIsManilha(new Card('J', 'hearts'));
+		const isManilha = ranking.checkIsManilha(jHearts);
 		expect(isManilha).toBe(false);
-		expect(ranking.manilhaRank).toEqual(new Card('Q', 'hearts'));
+		expect(ranking.manilhaRank).toEqual(qHearts);
 		expect(ranking.turnCardRank).toEqual('7');
 		expect(ranking.turnCardSuit).toEqual('hearts');
 	});
 
 	test('Dado duas cartas normais, verificar qual é a maior', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
-		const sevenHearts = new Card('7', 'hearts');
-		const sixHearts = new Card('6', 'hearts');
+		const sixHearts = CardBuilder.create('6', 'hearts').now();
 		const largerCard = ranking.checkWhichOneIsLarger(sevenHearts, sixHearts);
 		const largerCard2 = ranking.checkWhichOneIsLarger(sixHearts, sevenHearts);
 		expect(largerCard?.equals(sevenHearts)).toBe(true);
@@ -34,18 +37,15 @@ describe('Raking de Cartas Paulista', () => {
 	});
 
 	test('Dado duas cartas normais do mesmo valor, terá empate mesmo com naipes diferentes', () => {
-		const ranking = new PaulistaCardRanking(new Card('7', 'hearts'));
-		const sevenOfClubs = new Card('7', 'clubs');
-		const sevenOfHearts = new Card('7', 'hearts');
+		const ranking = new PaulistaCardRanking(sevenHearts);
+		const sevenOfClubs = CardBuilder.create('7', 'clubs').now();
 
-		expect(ranking.checkWhichOneIsLarger(sevenOfClubs, sevenOfHearts)).toBeNull();
-		expect(ranking.checkWhichOneIsLarger(sevenOfHearts, sevenOfClubs)).toBeNull();
+		expect(ranking.checkWhichOneIsLarger(sevenOfClubs, sevenHearts)).toBeNull();
+		expect(ranking.checkWhichOneIsLarger(sevenHearts, sevenOfClubs)).toBeNull();
 	});
 
 	test('Dado duas cartas, uma manilha e outra não, verificar qual é a maior', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
-		const sevenHearts = new Card('7', 'hearts');
-		const qHearts = new Card('Q', 'hearts');
 		const largerCard = ranking.checkWhichOneIsLarger(sevenHearts, qHearts);
 		const largerCard2 = ranking.checkWhichOneIsLarger(qHearts, sevenHearts);
 		expect(largerCard?.equals(qHearts)).toBe(true);
@@ -64,8 +64,8 @@ describe('Raking de Cartas Paulista', () => {
 		];
 
 		for (const [naipeMaisForte, naipeMaisFraco] of paresPorForca) {
-			const maisForte = new Card('Q', naipeMaisForte);
-			const maisFraca = new Card('Q', naipeMaisFraco);
+			const maisForte = CardBuilder.create('Q', naipeMaisForte).now();
+			const maisFraca = CardBuilder.create('Q', naipeMaisFraco).now();
 
 			expect(ranking.checkWhichOneIsLarger(maisForte, maisFraca)).toEqual(maisForte);
 			expect(ranking.checkWhichOneIsLarger(maisFraca, maisForte)).toEqual(maisForte);

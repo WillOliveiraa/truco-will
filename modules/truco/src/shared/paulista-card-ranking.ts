@@ -1,7 +1,7 @@
 import { MANILHAS_SUITS, PAULISTA_RANK_ORDER } from '@/shared/constants/constants';
-import { Card } from '@/shared/vo/Card';
+import { Card } from '@/shared/vo/card';
 
-export default class PaulistaCardRanking {
+export class PaulistaCardRanking {
 	readonly turnCard: Card;
 
 	constructor(turnCard: Card) {

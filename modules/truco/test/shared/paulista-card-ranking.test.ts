@@ -1,9 +1,10 @@
 import { Card, type TSuit } from '@/index';
-import PaulistaCardRanking from '@/shared/paulista-card-ranking';
+import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import { describe, expect, test } from '@jest/globals';
 
 describe('Raking de Cartas Paulista', () => {
 	const turnCard = new Card('7', 'hearts');
+
 	test('Dado um determinado vira, verificar se uma carta é uma manilha', () => {
 		const ranking = new PaulistaCardRanking(turnCard);
 		const isManilha = ranking.checkIsManilha(new Card('Q', 'hearts'));

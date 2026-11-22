@@ -13,5 +13,8 @@
     "jest": "^29.7.0",
     "ts-jest": "^29.4.15",
     "tsc-alias": "^1.9.10"
+  },
+  "dependencies": {
+    "uuid": "^11.1.1"
   }
 }

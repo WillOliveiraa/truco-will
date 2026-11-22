@@ -1,5 +1,7 @@
 import { ROUND_STATUS } from '@/round';
 import Errors from '@/shared/constants/errors';
+import type { CardRanking } from '@/shared/card-ranking';
+import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import { Id } from '@/shared/vo';
 import CardBuilder from '@/test/data/card-builder';
 import MoveBuilder from '@/test/data/move-builder';
@@ -11,10 +13,11 @@ import { describe, expect, test } from '@jest/globals';
 describe('Rodadas', () => {
 	const anaId = Id.new;
 	const anaPlayer = PlayerBuilder.create().withId(anaId.value).withNickname('Ana').now();
+	const player2 = PlayerBuilder.create().now();
 	const sevenHearts = CardBuilder.create('7', 'hearts').now();
 	const move = MoveBuilder.create(anaPlayer, sevenHearts).now();
 	const teamA = TeamBuilder.create(anaPlayer).now();
-	const teamB = TeamBuilder.create(PlayerBuilder.create().now()).now();
+	const teamB = TeamBuilder.create(player2).now();
 
 	test('Deve iniciar uma rodada', () => {
 		const round = RoundBuilder.create(teamA, teamB).now();
@@ -134,7 +137,9 @@ describe('Rodadas', () => {
 		const firstTeam = TeamBuilder.create(...players.slice(0, 3)).now();
 		const secondTeam = TeamBuilder.create(...players.slice(3)).now();
 		const moves = players.map((player) => MoveBuilder.create(player, sevenHearts).now());
-		const round = RoundBuilder.create(firstTeam, secondTeam).withMoves(...moves.slice(0, 5)).now();
+		const round = RoundBuilder.create(firstTeam, secondTeam)
+			.withMoves(...moves.slice(0, 5))
+			.now();
 
 		expect(round.isProgressStatus).toBe(true);
 		expect(round.moves).toHaveLength(5);
@@ -142,5 +147,51 @@ describe('Rodadas', () => {
 		const finishedRound = round.playCard(moves[5]);
 		expect(finishedRound.isFinishedStatus).toBe(true);
 		expect(finishedRound.moves).toHaveLength(6);
+	});
+
+	test('Dá a vitória à equipe que joga a única manilha da rodada', () => {
+		const ranking = new PaulistaCardRanking(CardBuilder.create('7', 'diamonds').now());
+		const manilha = MoveBuilder.create(anaPlayer, CardBuilder.create('Q', 'hearts').now()).now();
+		const commonMove = MoveBuilder.create(player2, CardBuilder.create('3', 'clubs').now()).now();
+		const round = RoundBuilder.create(teamA, teamB, ranking).withMoves(commonMove, manilha).now();
+
+		expect(round.isFinishedStatus).toBe(true);
+		expect(round.result).toEqual({ type: 'win', teamId: teamA.id.value });
+	});
+
+	test('Declara empate quando as cartas mais fortes são de equipes adversárias', () => {
+		const sameRankMove = MoveBuilder.create(player2, CardBuilder.create('7', 'clubs').now()).now();
+		const round = RoundBuilder.create(teamA, teamB).withMoves(move, sameRankMove).now();
+
+		expect(round.result).toEqual({ type: 'draw' });
+	});
+
+	test('Usa a regra de comparação recebida para decidir a equipe vencedora', () => {
+		const ranking: CardRanking = {
+			checkWhichOneIsLarger: (firstCard, secondCard) => (firstCard.suit === 'diamonds' ? firstCard : secondCard),
+		};
+		const diamondMove = MoveBuilder.create(player2, CardBuilder.create('4', 'diamonds').now()).now();
+		const round = RoundBuilder.create(teamA, teamB, ranking).withMoves(move).now();
+
+		expect(round.result).toBeUndefined();
+		expect(round.playCard(diamondMove).result).toEqual({ type: 'win', teamId: teamB.id.value });
+	});
+
+	test('Com vira sete de ouros, a equipe que joga os dois três vence a rodada', () => {
+		const turnCard = CardBuilder.create('7', 'diamonds').now();
+		const ranking = new PaulistaCardRanking(turnCard);
+		const teammate = PlayerBuilder.create().now();
+		const opponent = PlayerBuilder.create().now();
+		const firstTeam = TeamBuilder.create(anaPlayer, teammate).now();
+		const secondTeam = TeamBuilder.create(player2, opponent).now();
+		const moves = [
+			MoveBuilder.create(player2, CardBuilder.create('4', 'clubs').now()).now(),
+			MoveBuilder.create(opponent, CardBuilder.create('5', 'clubs').now()).now(),
+			MoveBuilder.create(anaPlayer, CardBuilder.create('3', 'hearts').now()).now(),
+			MoveBuilder.create(teammate, CardBuilder.create('3', 'diamonds').now()).now(),
+		];
+		const round = RoundBuilder.create(firstTeam, secondTeam, ranking).withMoves(...moves).now();
+
+		expect(round.result).toEqual({ type: 'win', teamId: firstTeam.id.value });
 	});
 });

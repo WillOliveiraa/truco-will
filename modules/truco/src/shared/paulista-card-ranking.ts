@@ -1,10 +1,14 @@
 import { Card } from '@/card/card';
+import type { CardRanking } from '@/shared/card-ranking';
 import { MANILHAS_SUITS, PAULISTA_RANK_ORDER } from '@/shared/constants/constants';
+import Errors from '@/shared/constants/errors';
+import ErrorValidation from '@/shared/error/erro-validation';
 
-export class PaulistaCardRanking {
+export class PaulistaCardRanking implements CardRanking {
 	readonly turnCard: Card;
 
 	constructor(turnCard: Card) {
+		if (!turnCard) ErrorValidation.throw(Errors.REQUIRED_TURN_CARD);
 		this.turnCard = turnCard;
 	}
 

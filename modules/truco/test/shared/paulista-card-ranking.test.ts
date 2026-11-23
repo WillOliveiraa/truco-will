@@ -1,4 +1,5 @@
 import { type TSuit } from '@/index';
+import Errors from '@/shared/constants/errors';
 import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import CardBuilder from '@/test/data/card-builder';
 import { describe, expect, test } from '@jest/globals';
@@ -7,6 +8,10 @@ describe('Raking de Cartas Paulista', () => {
 	const sevenHearts = CardBuilder.create('7', 'hearts').now();
 	const turnCard = sevenHearts;
 	const qHearts = CardBuilder.create('Q', 'hearts').now();
+
+	test('Rejeita a criação do ranking paulista sem a carta da vira', () => {
+		expect(() => Reflect.construct(PaulistaCardRanking, [])).toThrow(Errors.REQUIRED_TURN_CARD);
+	});
 
 	test('Dado um determinado vira, verificar se uma carta é uma manilha', () => {
 		const ranking = new PaulistaCardRanking(turnCard);

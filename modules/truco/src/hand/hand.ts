@@ -52,10 +52,6 @@ export class Hand extends Entity<Hand, IHandProps> {
 		return this.props.result;
 	}
 
-	get status(): THandStatus {
-		return this.isFinished ? HAND_STATUS.FINISHED : HAND_STATUS.IN_PROGRESS;
-	}
-
 	get isFinished(): boolean {
 		return this.result !== undefined;
 	}

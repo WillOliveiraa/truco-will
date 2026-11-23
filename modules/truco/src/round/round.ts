@@ -14,7 +14,10 @@ export const ROUND_STATUS = {
 
 export type TRoundStatus = keyof typeof ROUND_STATUS;
 
-export type RoundResult = { readonly type: 'win'; readonly teamId: string } | { readonly type: 'draw' };
+export type RoundResult = {
+	type: 'win' | 'draw';
+	teamId?: string;
+};
 
 export interface IRoundProps extends EntityProps {
 	teamA: ITeamProps;
@@ -110,13 +113,13 @@ export class Round extends Entity<Round, IRoundProps> {
 		return hasTieBetweenTeams ? { type: 'draw' } : { type: 'win', teamId: strongestTeam.id.value };
 	}
 
+	moveContainsPlayer(player: Player): boolean {
+		return this.moves.some((move) => move.player.id.equals(player.id));
+	}
+
 	private teamOf(player: Player): Team {
 		const belongsToTeamA = this.teamA.playerIds.some((id) => id.equals(player.id));
 		return belongsToTeamA ? this.teamA : this.teamB;
-	}
-
-	moveContainsPlayer(player: Player): boolean {
-		return this.moves.some((move) => move.player.id.equals(player.id));
 	}
 
 	get isProgressStatus() {

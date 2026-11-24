@@ -1,4 +1,5 @@
 import type { Round } from '@/round';
+import type { TResultType } from '@/shared/constants';
 import { Entity, type EntityProps } from '@/shared/vo/entity';
 import { Team, type ITeamProps } from '@/team';
 
@@ -13,7 +14,10 @@ export interface IHandProps extends EntityProps {
 	teamA: ITeamProps;
 	teamB: ITeamProps;
 	rounds?: readonly Round[];
-	result?: { readonly type: 'win'; readonly teamId: string };
+	result?: {
+		readonly type: TResultType;
+		readonly teamId?: string;
+	};
 }
 
 export class Hand extends Entity<Hand, IHandProps> {
@@ -35,8 +39,11 @@ export class Hand extends Entity<Hand, IHandProps> {
 
 	registerRound(round: Round): Hand {
 		const hasSameTeams = round.teamA.equals(this.teamA) && round.teamB.equals(this.teamB);
-		const isDuplicate = this.rounds.some((registeredRound) => registeredRound.equals(round));
-		if (this.isFinished || !round.isFinishedStatus || !hasSameTeams || isDuplicate) return this;
+		const isRoundFinished = round.isFinishedStatus;
+		const isRoundAlreadyRegistered = this.rounds.some((registeredRound) => registeredRound.equals(round));
+		const canRegisterRound = !this.isFinished && isRoundFinished && hasSameTeams && !isRoundAlreadyRegistered;
+
+		if (!canRegisterRound) return this;
 
 		const rounds = [...this.rounds, round];
 		const result = this.resolveResult(round);
@@ -44,24 +51,34 @@ export class Hand extends Entity<Hand, IHandProps> {
 	}
 
 	private resolveResult(round: Round): IHandProps['result'] {
-		const firstResult = this.rounds[0]?.result;
+		const [firstRound, secondRound] = this.rounds;
+		const firstResult = firstRound?.result;
 		const currentResult = round.result;
 		const isSecondRound = this.rounds.length === 1;
-		const isSecondRoundDraw = isSecondRound && currentResult?.type === 'draw';
+		const isThirdRound = this.rounds.length === 2;
+		const firstRoundWasDraw = firstResult?.type === 'draw';
+		const firstTwoRoundsWereDraws = firstRoundWasDraw && secondRound?.result?.type === 'draw';
+		const currentRoundIsDraw = currentResult?.type === 'draw';
 
-		if (isSecondRoundDraw && firstResult?.type === 'win' && firstResult.teamId) {
-			return { type: 'win', teamId: firstResult.teamId };
+		if (currentRoundIsDraw) {
+			const allThreeRoundsWereDraws = isThirdRound && firstTwoRoundsWereDraws;
+			if (allThreeRoundsWereDraws) return { type: 'draw' };
+
+			const firstWinnerId = firstResult?.type === 'win' ? firstResult.teamId : undefined;
+			const canDecideHandOnDraw = isSecondRound || isThirdRound;
+			if (canDecideHandOnDraw && firstWinnerId) return { type: 'win', teamId: firstWinnerId };
+
+			return undefined;
 		}
 
-		if (currentResult?.type !== 'win' || !currentResult.teamId) return undefined;
+		const winnerId = currentResult?.type === 'win' ? currentResult.teamId : undefined;
+		if (!winnerId) return undefined;
 
-		const winnerId = currentResult.teamId;
-		const wonAfterFirstRoundDraw = isSecondRound && firstResult?.type === 'draw';
-		const hasPreviousWin = this.rounds.some(
-			({ result }) => result?.type === 'win' && result.teamId === winnerId,
-		);
+		const wonAfterDraws = (isSecondRound && firstRoundWasDraw) || (isThirdRound && firstTwoRoundsWereDraws);
+		const hasPreviousWin = this.rounds.some(({ result }) => result?.type === 'win' && result.teamId === winnerId);
+		const hasWonHand = wonAfterDraws || hasPreviousWin;
 
-		return wonAfterFirstRoundDraw || hasPreviousWin ? { type: 'win', teamId: winnerId } : undefined;
+		return hasWonHand ? { type: 'win', teamId: winnerId } : undefined;
 	}
 
 	get result(): IHandProps['result'] {

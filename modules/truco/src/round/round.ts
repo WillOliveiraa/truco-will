@@ -1,6 +1,7 @@
 import { IMoveProps, Move } from '@/move';
 import { Player } from '@/player';
 import type { CardRanking } from '@/shared/card-ranking';
+import type { TResultType } from '@/shared/constants';
 import Errors from '@/shared/constants/errors';
 import ErrorValidation from '@/shared/error/erro-validation';
 import { Entity, EntityProps } from '@/shared/vo';
@@ -15,7 +16,7 @@ export const ROUND_STATUS = {
 export type TRoundStatus = keyof typeof ROUND_STATUS;
 
 export type RoundResult = {
-	type: 'win' | 'draw';
+	type: TResultType;
 	teamId?: string;
 };
 

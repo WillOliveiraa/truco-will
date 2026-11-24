@@ -94,6 +94,21 @@ describe('Mão (Hand)', () => {
 		expect(hand.rounds).toHaveLength(0);
 	});
 
+	test.each([
+		{ description: 'sem resultado', result: undefined },
+		{ description: 'com vitória sem equipe identificada', result: { type: 'win' as const } },
+	])('Mantém a mão aberta ao registrar uma rodada finalizada $description', ({ result }) => {
+		const hand = HandBuilder.create(teamA, teamB).now();
+		const round = firstWinForTeamA.clone({ ...firstWinForTeamA.props, result });
+
+		expect(round.isFinishedStatus).toBe(true);
+
+		const updatedHand = hand.registerRound(round);
+		expect(updatedHand.rounds).toEqual([round]);
+		expect(updatedHand.isFinished).toBe(false);
+		expect(updatedHand.result).toBeUndefined();
+	});
+
 	test('Ignora uma rodada finalizada que pertence a outra equipe', () => {
 		const hand = HandBuilder.create(teamA, teamB).now();
 		const outsider = PlayerBuilder.create(undefined, 'Carla').now();
@@ -185,6 +200,39 @@ describe('Mão (Hand)', () => {
 		expect(afterSecondRound.result).toEqual({ type: 'win', teamId: teamA.id.value });
 		expect(afterSecondRound.rounds).toEqual([drawnRound, firstWinForTeamA]);
 		expect(afterSecondRound.id.equals(hand.id)).toBe(true);
+		expect(hand.rounds).toHaveLength(0);
+	});
+
+	test('A mão fica empatada quando há empate nas 3 rodadas', () => {
+		const firstDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('3', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('3', 'clubs').now()).now(),
+			)
+			.now();
+		const secondDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('2', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('2', 'clubs').now()).now(),
+			)
+			.now();
+		const thirdDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('A', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('A', 'clubs').now()).now(),
+			)
+			.now();
+		const hand = HandBuilder.create(teamA, teamB).now();
+		const afterFirstRound = hand.registerRound(firstDrawnRound);
+		const afterSecondRound = afterFirstRound.registerRound(secondDrawnRound);
+		const afterThirdRound = afterSecondRound.registerRound(thirdDrawnRound);
+
+		expect(afterFirstRound.isFinished).toBe(false);
+		expect(afterSecondRound.isFinished).toBe(false);
+		expect(afterThirdRound.isFinished).toBe(true);
+		expect(afterThirdRound.result).toEqual({ type: 'draw' });
+		expect(afterThirdRound.rounds).toEqual([firstDrawnRound, secondDrawnRound, thirdDrawnRound]);
+		expect(afterThirdRound.id.equals(hand.id)).toBe(true);
 		expect(hand.rounds).toHaveLength(0);
 	});
 });

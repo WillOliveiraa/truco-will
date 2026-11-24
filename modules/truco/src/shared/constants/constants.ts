@@ -13,3 +13,5 @@ export type TRank = (typeof PAULISTA_RANK_ORDER)[number];
 export const MANILHAS_SUITS = ['clubs', 'hearts', 'spades', 'diamonds'] as const;
 
 export type TSuit = (typeof MANILHAS_SUITS)[number];
+
+export type TResultType = 'win' | 'draw';

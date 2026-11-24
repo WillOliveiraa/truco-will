@@ -203,6 +203,52 @@ describe('Mão (Hand)', () => {
 		expect(hand.rounds).toHaveLength(0);
 	});
 
+	test('A equipe que vence a terceira rodada ganha a mão após dois empates', () => {
+		const firstDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('3', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('3', 'diamonds').now()).now(),
+			)
+			.now();
+		const secondDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('2', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('2', 'diamonds').now()).now(),
+			)
+			.now();
+		const hand = HandBuilder.create(teamA, teamB).withRounds(firstDrawnRound, secondDrawnRound).now();
+
+		expect(hand.rounds).toEqual([firstDrawnRound, secondDrawnRound]);
+		expect(hand.isFinished).toBe(false);
+
+		const finishedHand = hand.registerRound(firstWinForTeamA);
+		expect(finishedHand.isFinished).toBe(true);
+		expect(finishedHand.result).toEqual({ type: 'win', teamId: teamA.id.value });
+	});
+
+	test('A equipe que vence a primeira rodada ganha a mão se cada equipe vencer uma e a terceira empatar', () => {
+		const winForTeamB = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('2', 'clubs').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('Q', 'spades').now()).now(),
+			)
+			.now();
+		const drawnRound = RoundBuilder.create(teamA, teamB, ranking)
+			.withMoves(
+				MoveBuilder.create(anaPlayer, CardBuilder.create('A', 'hearts').now()).now(),
+				MoveBuilder.create(player2, CardBuilder.create('A', 'clubs').now()).now(),
+			)
+			.now();
+		const hand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA, winForTeamB).now();
+
+		expect(hand.rounds).toEqual([firstWinForTeamA, winForTeamB]);
+		expect(hand.isFinished).toBe(false);
+
+		const finishedHand = hand.registerRound(drawnRound);
+		expect(finishedHand.isFinished).toBe(true);
+		expect(finishedHand.result).toEqual({ type: 'win', teamId: teamA.id.value });
+	});
+
 	test('A mão fica empatada quando há empate nas 3 rodadas', () => {
 		const firstDrawnRound = RoundBuilder.create(teamA, teamB, ranking)
 			.withMoves(

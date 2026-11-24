@@ -15,3 +15,8 @@ export const MANILHAS_SUITS = ['clubs', 'hearts', 'spades', 'diamonds'] as const
 export type TSuit = (typeof MANILHAS_SUITS)[number];
 
 export type TResultType = 'win' | 'draw';
+
+export type TScore = {
+	readonly teamA: { readonly id: string; readonly score: number };
+	readonly teamB: { readonly id: string; readonly score: number };
+};

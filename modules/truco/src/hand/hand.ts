@@ -39,13 +39,29 @@ export class Hand extends Entity<Hand, IHandProps> {
 		if (this.isFinished || !round.isFinishedStatus || !hasSameTeams || isDuplicate) return this;
 
 		const rounds = [...this.rounds, round];
-		const winnerId = round.result?.type === 'win' ? round.result.teamId : undefined;
-		const wins = winnerId
-			? rounds.filter(({ result }) => result?.type === 'win' && result.teamId === winnerId).length
-			: 0;
-		const result = winnerId && wins === 2 ? { type: 'win' as const, teamId: winnerId } : undefined;
-
+		const result = this.resolveResult(round);
 		return this.clone({ ...this.props, rounds, result });
+	}
+
+	private resolveResult(round: Round): IHandProps['result'] {
+		const firstResult = this.rounds[0]?.result;
+		const currentResult = round.result;
+		const isSecondRound = this.rounds.length === 1;
+		const isSecondRoundDraw = isSecondRound && currentResult?.type === 'draw';
+
+		if (isSecondRoundDraw && firstResult?.type === 'win' && firstResult.teamId) {
+			return { type: 'win', teamId: firstResult.teamId };
+		}
+
+		if (currentResult?.type !== 'win' || !currentResult.teamId) return undefined;
+
+		const winnerId = currentResult.teamId;
+		const wonAfterFirstRoundDraw = isSecondRound && firstResult?.type === 'draw';
+		const hasPreviousWin = this.rounds.some(
+			({ result }) => result?.type === 'win' && result.teamId === winnerId,
+		);
+
+		return wonAfterFirstRoundDraw || hasPreviousWin ? { type: 'win', teamId: winnerId } : undefined;
 	}
 
 	get result(): IHandProps['result'] {

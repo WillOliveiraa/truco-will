@@ -1,5 +1,5 @@
 import type { Hand } from '@/hand';
-import type { TResultType, TScore } from '@/shared/constants';
+import type { TScore } from '@/shared/constants';
 import { Entity, type EntityProps } from '@/shared/vo/entity';
 import { Team, type ITeamProps } from '@/team';
 
@@ -7,12 +7,10 @@ export interface IMatchProps extends EntityProps {
 	teamA: ITeamProps;
 	teamB: ITeamProps;
 	hands?: readonly Hand[];
-	result?: {
-		readonly type: TResultType;
-		readonly teamId?: string;
-	};
 	score?: TScore;
 }
+
+const SCORE_TO_WIN_A_MATCH = 12;
 
 export class Match extends Entity<Match, IMatchProps> {
 	readonly teamA: Team;
@@ -42,7 +40,8 @@ export class Match extends Entity<Match, IMatchProps> {
 	registerScore(hand: Hand): Match {
 		const hasSameTeams = hand.teamA.equals(this.teamA) && hand.teamB.equals(this.teamB);
 		const isHandAlreadyRegistered = this.hands.some((registeredHand) => registeredHand.equals(hand));
-		const canRegisterHand = hand.isFinished && hasSameTeams && !isHandAlreadyRegistered;
+		const isMatchFinished = this.teamWon !== undefined;
+		const canRegisterHand = !isMatchFinished && hand.isFinished && hasSameTeams && !isHandAlreadyRegistered;
 		if (!canRegisterHand) return this;
 
 		const winnerId = hand.result?.type === 'win' ? hand.result.teamId : undefined;
@@ -54,5 +53,12 @@ export class Match extends Entity<Match, IMatchProps> {
 		};
 
 		return this.clone({ ...this.props, hands: [...this.hands, hand], score });
+	}
+
+	get teamWon(): string | undefined {
+		const { teamA, teamB } = this.score;
+		if (teamA.score >= SCORE_TO_WIN_A_MATCH) return teamA.id;
+		if (teamB.score >= SCORE_TO_WIN_A_MATCH) return teamB.id;
+		return undefined;
 	}
 }

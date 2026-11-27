@@ -281,4 +281,21 @@ describe('Mão (Hand)', () => {
 		expect(afterThirdRound.id.equals(hand.id)).toBe(true);
 		expect(hand.rounds).toHaveLength(0);
 	});
+
+	test('Preserva o valor de três pontos até o encerramento da mão', () => {
+		const hand = HandBuilder.create(teamA, teamB).withHandScore(3).now();
+
+		const afterFirstRound = hand.registerRound(firstWinForTeamA);
+		expect(afterFirstRound.isFinished).toBe(false);
+		expect(afterFirstRound.result).toBeUndefined();
+		expect(afterFirstRound.rounds).toEqual([firstWinForTeamA]);
+
+		const afterSecondRound = afterFirstRound.registerRound(secondWinForTeamA);
+		expect(afterSecondRound.handScore).toBe(3);
+		expect(afterSecondRound.isFinished).toBe(true);
+		expect(afterSecondRound.result).toEqual({ type: 'win', teamId: teamA.id.value });
+		expect(afterSecondRound.rounds).toEqual([firstWinForTeamA, secondWinForTeamA]);
+		expect(afterSecondRound.id.equals(hand.id)).toBe(true);
+		expect(hand.rounds).toHaveLength(0);
+	});
 });

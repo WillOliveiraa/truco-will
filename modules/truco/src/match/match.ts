@@ -48,8 +48,8 @@ export class Match extends Entity<Match, IMatchProps> {
 		const teamAWon = winnerId === this.score.teamA.id;
 		const teamBWon = winnerId === this.score.teamB.id;
 		const score = {
-			teamA: { ...this.score.teamA, score: this.score.teamA.score + (teamAWon ? 1 : 0) },
-			teamB: { ...this.score.teamB, score: this.score.teamB.score + (teamBWon ? 1 : 0) },
+			teamA: { ...this.score.teamA, score: this.score.teamA.score + (teamAWon ? hand.handScore : 0) },
+			teamB: { ...this.score.teamB, score: this.score.teamB.score + (teamBWon ? hand.handScore : 0) },
 		};
 
 		return this.clone({ ...this.props, hands: [...this.hands, hand], score });

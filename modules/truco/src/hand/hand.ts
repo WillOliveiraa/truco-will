@@ -14,6 +14,7 @@ export interface IHandProps extends EntityProps {
 	teamA: ITeamProps;
 	teamB: ITeamProps;
 	rounds?: readonly Round[];
+	handScore?: number;
 	result?: {
 		readonly type: TResultType;
 		readonly teamId?: string;
@@ -24,17 +25,20 @@ export class Hand extends Entity<Hand, IHandProps> {
 	readonly rounds: readonly Round[];
 	readonly teamA: Team;
 	readonly teamB: Team;
+	readonly handScore: number;
 
 	private constructor(props: IHandProps) {
 		const rounds = Object.freeze([...(props.rounds ?? [])]);
-		super({ ...props, rounds });
+		const handScore = props.handScore ?? 1;
+		super({ ...props, rounds, handScore });
 		this.rounds = rounds;
 		this.teamA = new Team(this.props.teamA);
 		this.teamB = new Team(this.props.teamB);
+		this.handScore = handScore;
 	}
 
-	static initialize(teamA: Team, teamB: Team): Hand {
-		return new Hand({ teamA: teamA.props, teamB: teamB.props });
+	static initialize(teamA: Team, teamB: Team, handScore?: number): Hand {
+		return new Hand({ teamA: teamA.props, teamB: teamB.props, handScore });
 	}
 
 	registerRound(round: Round): Hand {

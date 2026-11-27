@@ -59,9 +59,13 @@ describe('Partida (Match)', () => {
 					)
 					.now(),
 			);
-			return HandBuilder.create(teamA, teamB).withRounds(...finishedRounds).now();
+			return HandBuilder.create(teamA, teamB)
+				.withRounds(...finishedRounds)
+				.now();
 		});
-		const match = MatchBuilder.create(teamA, teamB).withHands(...winningHands.slice(0, 11)).now();
+		const match = MatchBuilder.create(teamA, teamB)
+			.withHands(...winningHands.slice(0, 11))
+			.now();
 
 		expect(match.score.teamA.score).toBe(11);
 		expect(match.teamWon).toBeUndefined();
@@ -111,7 +115,9 @@ describe('Partida (Match)', () => {
 				)
 				.now(),
 		);
-		const drawnHand = HandBuilder.create(teamA, teamB).withRounds(...drawnRounds).now();
+		const drawnHand = HandBuilder.create(teamA, teamB)
+			.withRounds(...drawnRounds)
+			.now();
 		const match = MatchBuilder.create(teamA, teamB).withHands(firstHand).now();
 
 		const updatedMatch = match.registerScore(drawnHand);
@@ -124,38 +130,45 @@ describe('Partida (Match)', () => {
 		expect(updatedMatch.hands).toEqual([firstHand, drawnHand]);
 	});
 
-	test('Acumula dois pontos quando a mesma equipe vence duas mãos distintas', () => {
-		const firstHand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA, secondWinForTeamA).now();
-		const secondHandRanking = new PaulistaCardRanking(CardBuilder.create('6', 'diamonds').now());
-		const firstRoundOfSecondHand = RoundBuilder.create(teamA, teamB, secondHandRanking)
-			.withMoves(
-				MoveBuilder.create(anaPlayer, CardBuilder.create('7', 'hearts').now()).now(),
-				MoveBuilder.create(player2, CardBuilder.create('3', 'clubs').now()).now(),
-			)
-			.now();
-		const secondRoundOfSecondHand = RoundBuilder.create(teamA, teamB, secondHandRanking)
-			.withMoves(
-				MoveBuilder.create(anaPlayer, CardBuilder.create('7', 'spades').now()).now(),
-				MoveBuilder.create(player2, CardBuilder.create('2', 'clubs').now()).now(),
-			)
-			.now();
-		const secondHand = HandBuilder.create(teamA, teamB)
-			.withRounds(firstRoundOfSecondHand, secondRoundOfSecondHand)
-			.now();
-		const match = MatchBuilder.create(teamA, teamB).now();
-		const afterFirstHand = match.registerScore(firstHand);
-		const afterSecondHand = afterFirstHand.registerScore(secondHand);
+	test.each([
+		{ secondHandScore: 1, totalScore: 2 },
+		{ secondHandScore: 3, totalScore: 4 },
+	])(
+		'Acumula $totalScore pontos após uma mão comum e outra de $secondHandScore ponto(s)',
+		({ secondHandScore, totalScore }) => {
+			const firstHand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA, secondWinForTeamA).now();
+			const secondHandRanking = new PaulistaCardRanking(CardBuilder.create('6', 'diamonds').now());
+			const firstRoundOfSecondHand = RoundBuilder.create(teamA, teamB, secondHandRanking)
+				.withMoves(
+					MoveBuilder.create(anaPlayer, CardBuilder.create('7', 'hearts').now()).now(),
+					MoveBuilder.create(player2, CardBuilder.create('3', 'clubs').now()).now(),
+				)
+				.now();
+			const secondRoundOfSecondHand = RoundBuilder.create(teamA, teamB, secondHandRanking)
+				.withMoves(
+					MoveBuilder.create(anaPlayer, CardBuilder.create('7', 'spades').now()).now(),
+					MoveBuilder.create(player2, CardBuilder.create('2', 'clubs').now()).now(),
+				)
+				.now();
+			const secondHand = HandBuilder.create(teamA, teamB)
+				.withHandScore(secondHandScore)
+				.withRounds(firstRoundOfSecondHand, secondRoundOfSecondHand)
+				.now();
+			const match = MatchBuilder.create(teamA, teamB).now();
+			const afterFirstHand = match.registerScore(firstHand);
+			const afterSecondHand = afterFirstHand.registerScore(secondHand);
 
-		expect(afterFirstHand.score).toEqual({
-			teamA: { id: teamA.id.value, score: 1 },
-			teamB: { id: teamB.id.value, score: 0 },
-		});
-		expect(afterSecondHand.score).toEqual({
-			teamA: { id: teamA.id.value, score: 2 },
-			teamB: { id: teamB.id.value, score: 0 },
-		});
-		expect(afterSecondHand.hands).toEqual([firstHand, secondHand]);
-		expect(afterSecondHand.id.equals(match.id)).toBe(true);
-		expect(match.score.teamA.score).toBe(0);
-	});
+			expect(afterFirstHand.score).toEqual({
+				teamA: { id: teamA.id.value, score: 1 },
+				teamB: { id: teamB.id.value, score: 0 },
+			});
+			expect(afterSecondHand.score).toEqual({
+				teamA: { id: teamA.id.value, score: totalScore },
+				teamB: { id: teamB.id.value, score: 0 },
+			});
+			expect(afterSecondHand.hands).toEqual([firstHand, secondHand]);
+			expect(afterSecondHand.id.equals(match.id)).toBe(true);
+			expect(match.score.teamA.score).toBe(0);
+		},
+	);
 });

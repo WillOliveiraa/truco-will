@@ -8,10 +8,11 @@ export default class HandBuilder {
 	private constructor(
 		private readonly teamA: Team,
 		private readonly teamB: Team,
+		private handScore?: number,
 	) {}
 
-	static create(teamA: Team, teamB: Team): HandBuilder {
-		return new HandBuilder(teamA, teamB);
+	static create(teamA: Team, teamB: Team, handScore?: number): HandBuilder {
+		return new HandBuilder(teamA, teamB, handScore);
 	}
 
 	withRounds(...rounds: Round[]): this {
@@ -19,7 +20,13 @@ export default class HandBuilder {
 		return this;
 	}
 
+	withHandScore(score: number): this {
+		this.handScore = score;
+		return this;
+	}
+
 	now(): Hand {
-		return this.rounds.reduce((hand, round) => hand.registerRound(round), Hand.initialize(this.teamA, this.teamB));
+		const hand = Hand.initialize(this.teamA, this.teamB, this.handScore);
+		return this.rounds.reduce((currentHand, round) => currentHand.registerRound(round), hand);
 	}
 }

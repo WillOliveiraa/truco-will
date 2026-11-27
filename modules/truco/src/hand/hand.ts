@@ -10,6 +10,21 @@ export const HAND_STATUS = {
 
 export type THandStatus = keyof typeof HAND_STATUS;
 
+export const TRUCO_REQUEST_STATUS = {
+	PENDING: 'PENDING',
+	FINISHED: 'FINISHED',
+} as const;
+
+export type TTrucoRequestStatus = keyof typeof TRUCO_REQUEST_STATUS;
+
+type TTrucoRequest = {
+	readonly teamId: string;
+	readonly status: TTrucoRequestStatus;
+	readonly score: number;
+};
+
+const TRUCO_SCORE = 3;
+
 export interface IHandProps extends EntityProps {
 	teamA: ITeamProps;
 	teamB: ITeamProps;
@@ -19,6 +34,7 @@ export interface IHandProps extends EntityProps {
 		readonly type: TResultType;
 		readonly teamId?: string;
 	};
+	trucoRequest?: TTrucoRequest;
 }
 
 export class Hand extends Entity<Hand, IHandProps> {
@@ -26,6 +42,7 @@ export class Hand extends Entity<Hand, IHandProps> {
 	readonly teamA: Team;
 	readonly teamB: Team;
 	readonly handScore: number;
+	readonly trucoRequest?: TTrucoRequest;
 
 	private constructor(props: IHandProps) {
 		const rounds = Object.freeze([...(props.rounds ?? [])]);
@@ -35,6 +52,7 @@ export class Hand extends Entity<Hand, IHandProps> {
 		this.teamA = new Team(this.props.teamA);
 		this.teamB = new Team(this.props.teamB);
 		this.handScore = handScore;
+		this.trucoRequest = props.trucoRequest;
 	}
 
 	static initialize(teamA: Team, teamB: Team, handScore?: number): Hand {
@@ -83,6 +101,28 @@ export class Hand extends Entity<Hand, IHandProps> {
 		const hasWonHand = wonAfterDraws || hasPreviousWin;
 
 		return hasWonHand ? { type: 'win', teamId: winnerId } : undefined;
+	}
+
+	requestTruco(teamId: string): Hand {
+		const canRequestTruco = !this.isFinished && this.handScore === 1 && !this.trucoRequest && this.hasTeam(teamId);
+		if (!canRequestTruco) return this;
+
+		const trucoRequest = Object.freeze({ teamId, status: TRUCO_REQUEST_STATUS.PENDING, score: TRUCO_SCORE });
+		return this.clone({ ...this.props, trucoRequest });
+	}
+
+	acceptTruco(teamId: string): Hand {
+		const request = this.trucoRequest;
+		const isRequestPending = request?.status === TRUCO_REQUEST_STATUS.PENDING;
+		const isOpposingTeam = this.hasTeam(teamId) && teamId !== request?.teamId;
+		if (this.isFinished || !isRequestPending || !isOpposingTeam) return this;
+
+		const trucoRequest = Object.freeze({ ...request, status: TRUCO_REQUEST_STATUS.FINISHED });
+		return this.clone({ ...this.props, handScore: request.score, trucoRequest });
+	}
+
+	private hasTeam(teamId: string): boolean {
+		return teamId === this.teamA.id.value || teamId === this.teamB.id.value;
 	}
 
 	get result(): IHandProps['result'] {

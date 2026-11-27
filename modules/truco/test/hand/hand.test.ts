@@ -1,3 +1,4 @@
+import { TRUCO_REQUEST_STATUS } from '@/hand';
 import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import { Id } from '@/shared/vo';
 import CardBuilder from '@/test/data/card-builder';
@@ -282,6 +283,8 @@ describe('Mão (Hand)', () => {
 		expect(hand.rounds).toHaveLength(0);
 	});
 
+	// Pontuação
+
 	test('Preserva o valor de três pontos até o encerramento da mão', () => {
 		const hand = HandBuilder.create(teamA, teamB).withHandScore(3).now();
 
@@ -297,5 +300,28 @@ describe('Mão (Hand)', () => {
 		expect(afterSecondRound.rounds).toEqual([firstWinForTeamA, secondWinForTeamA]);
 		expect(afterSecondRound.id.equals(hand.id)).toBe(true);
 		expect(hand.rounds).toHaveLength(0);
+	});
+
+	test('Mantém a mão valendo um ponto até a equipe adversária aceitar o truco', () => {
+		const hand = HandBuilder.create(teamA, teamB).now();
+
+		const afterFirstRound = hand.registerRound(firstWinForTeamA);
+		expect(afterFirstRound.handScore).toBe(1);
+
+		const trucoRequested = afterFirstRound.requestTruco(teamA.id.value);
+		expect(trucoRequested.trucoRequest).toEqual({
+			teamId: teamA.id.value,
+			status: TRUCO_REQUEST_STATUS.PENDING,
+			score: 3,
+		});
+		expect(trucoRequested.handScore).toBe(1);
+		expect(trucoRequested.rounds).toEqual([firstWinForTeamA]);
+		expect(trucoRequested.acceptTruco(teamA.id.value)).toBe(trucoRequested);
+
+		const trucoAccepted = trucoRequested.acceptTruco(teamB.id.value);
+		expect(trucoAccepted.trucoRequest?.status).toBe(TRUCO_REQUEST_STATUS.FINISHED);
+		expect(trucoAccepted.handScore).toBe(3);
+		expect(trucoAccepted.rounds).toEqual([firstWinForTeamA]);
+		expect(trucoRequested.handScore).toBe(1);
 	});
 });

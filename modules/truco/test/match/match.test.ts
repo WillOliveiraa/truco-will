@@ -45,6 +45,31 @@ describe('Partida (Match)', () => {
 		expect(match.score.teamA.score).toBe(0);
 	});
 
+	test('Soma três pontos à equipe vencedora quando o truco é aceito e a mão termina em jogo', () => {
+		const hand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA).now();
+		const acceptedHand = hand.requestTruco(teamA.id.value).acceptTruco(teamB.id.value);
+		const finishedHand = acceptedHand.registerRound(secondWinForTeamA);
+		const match = MatchBuilder.create(teamA, teamB).now();
+
+		expect(finishedHand.result).toEqual({ type: 'win', teamId: teamA.id.value });
+		expect(match.registerScore(finishedHand).score).toEqual({
+			teamA: { id: teamA.id.value, score: 3 },
+			teamB: { id: teamB.id.value, score: 0 },
+		});
+	});
+
+	test('Soma um ponto à equipe que pediu truco quando a adversária recusa', () => {
+		const hand = HandBuilder.create(teamA, teamB).now();
+		const finishedHand = hand.requestTruco(teamB.id.value).declineTruco(teamA.id.value);
+		const match = MatchBuilder.create(teamA, teamB).now();
+
+		expect(finishedHand.result).toEqual({ type: 'win', teamId: teamB.id.value });
+		expect(match.registerScore(finishedHand).score).toEqual({
+			teamA: { id: teamA.id.value, score: 0 },
+			teamB: { id: teamB.id.value, score: 1 },
+		});
+	});
+
 	test('Encerra a partida aos doze pontos e ignora pontuações posteriores', () => {
 		const winningHands = Array.from({ length: 13 }, () => {
 			const rounds = [

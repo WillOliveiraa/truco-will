@@ -324,4 +324,37 @@ describe('Mão (Hand)', () => {
 		expect(trucoAccepted.rounds).toEqual([firstWinForTeamA]);
 		expect(trucoRequested.handScore).toBe(1);
 	});
+
+	test('A mão termina quando a outra equipe recusa o pedido de truco', () => {
+		const hand = HandBuilder.create(teamA, teamB).now();
+
+		const afterFirstRound = hand.registerRound(firstWinForTeamA);
+		expect(afterFirstRound.handScore).toBe(1);
+
+		const trucoRequested = afterFirstRound.requestTruco(teamA.id.value);
+		expect(trucoRequested.declineTruco(teamA.id.value)).toBe(trucoRequested);
+
+		const finishedHand = trucoRequested.declineTruco(teamB.id.value);
+		expect(finishedHand.trucoRequest).toBeUndefined();
+		expect(finishedHand.handScore).toBe(1);
+		expect(finishedHand.isFinished).toBe(true);
+		expect(finishedHand.result).toEqual({ type: 'win', teamId: teamA.id.value });
+		expect(finishedHand.rounds).toEqual([firstWinForTeamA]);
+		expect(trucoRequested.isFinished).toBe(false);
+	});
+
+	test('Aguarda a resposta ao truco antes de registrar outra rodada', () => {
+		const hand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA).now();
+		const pendingHand = hand.requestTruco(teamA.id.value);
+
+		expect(pendingHand.trucoRequest?.status).toBe(TRUCO_REQUEST_STATUS.PENDING);
+		expect(pendingHand.registerRound(secondWinForTeamA)).toBe(pendingHand);
+		expect(pendingHand.rounds).toEqual([firstWinForTeamA]);
+		expect(pendingHand.isFinished).toBe(false);
+
+		const acceptedHand = pendingHand.acceptTruco(teamB.id.value);
+		const finishedHand = acceptedHand.registerRound(secondWinForTeamA);
+		expect(finishedHand.rounds).toEqual([firstWinForTeamA, secondWinForTeamA]);
+		expect(finishedHand.isFinished).toBe(true);
+	});
 });

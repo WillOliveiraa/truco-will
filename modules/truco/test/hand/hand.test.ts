@@ -1,4 +1,5 @@
-import { TRUCO_REQUEST_STATUS } from '@/hand';
+import { Hand, TRUCO_REQUEST_STATUS } from '@/hand';
+import Errors from '@/shared/constants/errors';
 import { PaulistaCardRanking } from '@/shared/paulista-card-ranking';
 import { Id } from '@/shared/vo';
 import CardBuilder from '@/test/data/card-builder';
@@ -7,7 +8,7 @@ import MoveBuilder from '@/test/data/move-builder';
 import PlayerBuilder from '@/test/data/player-builder';
 import RoundBuilder from '@/test/data/round-builder';
 import TeamBuilder from '@/test/data/team-builder';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, jest, test } from '@jest/globals';
 
 describe('Mão (Hand)', () => {
 	const anaId = Id.new;
@@ -17,6 +18,109 @@ describe('Mão (Hand)', () => {
 	const teamB = TeamBuilder.create(player2).now();
 	const turnCard = CardBuilder.create('7', 'diamonds').now();
 	const ranking = new PaulistaCardRanking(turnCard);
+
+	describe('Jogadas com cartas distribuídas', () => {
+		const ace = CardBuilder.create('A', 'hearts').now();
+		const queen = CardBuilder.create('Q', 'hearts').now();
+		const king = CardBuilder.create('K', 'clubs').now();
+		const jack = CardBuilder.create('J', 'clubs').now();
+		const deal = [
+			{ playerId: anaPlayer.id.value, cards: [ace, queen] },
+			{ playerId: player2.id.value, cards: [king, jack] },
+		];
+
+		test('Rejeita a carta do adversário e mantém disponíveis as cartas dos dois jogadores', () => {
+			const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal);
+			const opponentCardMove = MoveBuilder.create(anaPlayer, king).now();
+
+			expect(hand.playCard(opponentCardMove)).toBe(hand);
+			expect(hand.currentRound?.moves).toHaveLength(0);
+			expect(hand.availableCardsFor(anaPlayer.id.value)).toEqual([ace, queen]);
+			expect(hand.availableCardsFor(player2.id.value)).toEqual([king, jack]);
+			expect(hand.availableCardsFor('jogador de fora')).toEqual([]);
+			const changedCard = ace.clone({ ...ace.props, rank: '4' });
+			expect(hand.playCard(MoveBuilder.create(anaPlayer, changedCard).now())).toBe(hand);
+		});
+
+		test('Consome a carta aceita e impede que ela seja jogada novamente na rodada seguinte', () => {
+			const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal);
+			const firstMove = MoveBuilder.create(anaPlayer, ace).now();
+			const afterFirstMove = hand.playCard(firstMove);
+
+			expect(afterFirstMove.currentRound?.moves).toHaveLength(1);
+			expect(afterFirstMove.availableCardsFor(anaPlayer.id.value)).toEqual([queen]);
+			expect(hand.availableCardsFor(anaPlayer.id.value)).toEqual([ace, queen]);
+
+			const nextRound = afterFirstMove.playCard(MoveBuilder.create(player2, king).now());
+			expect(nextRound.rounds).toHaveLength(1);
+			expect(nextRound.currentRound?.moves).toHaveLength(0);
+			expect(nextRound.playCard(firstMove)).toBe(nextRound);
+
+			const finishedHand = nextRound
+				.playCard(MoveBuilder.create(anaPlayer, queen).now())
+				.playCard(MoveBuilder.create(player2, jack).now());
+			expect(finishedHand.result).toEqual({ type: 'win', teamId: teamA.id.value });
+			expect(finishedHand.rounds).toHaveLength(2);
+			expect(finishedHand.currentRound).toBeUndefined();
+			expect(finishedHand.nextPlayerId).toBeUndefined();
+			expect(finishedHand.availableCardsFor(anaPlayer.id.value)).toEqual([]);
+		});
+
+		test('Rejeita a jogada fora da vez mesmo quando a carta pertence ao jogador', () => {
+			const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal);
+			const earlyMove = MoveBuilder.create(player2, king).now();
+
+			expect(hand.nextPlayerId).toBe(anaPlayer.id.value);
+			expect(hand.playCard(earlyMove)).toBe(hand);
+			expect(hand.availableCardsFor(player2.id.value)).toEqual([king, jack]);
+
+			const afterFirstMove = hand.playCard(MoveBuilder.create(anaPlayer, ace).now());
+			expect(afterFirstMove.nextPlayerId).toBe(player2.id.value);
+			expect(afterFirstMove.playCard(earlyMove).rounds).toHaveLength(1);
+		});
+
+		test('Rejeita uma distribuição com jogador ausente ou carta repetida', () => {
+			expect(() => Hand.initializeWithCards(teamA, teamB, ranking, deal.slice(0, 1))).toThrow(Errors.INVALID_HAND_DEAL);
+			expect(() => Hand.initializeWithCards(teamA, teamB, ranking, [deal[0], { ...deal[1], cards: [ace] }])).toThrow(
+				Errors.INVALID_HAND_DEAL,
+			);
+			const repeatedId = ace.clone({ ...ace.props, rank: '4' });
+			expect(() =>
+				Hand.initializeWithCards(teamA, teamB, ranking, [deal[0], { ...deal[1], cards: [repeatedId] }]),
+			).toThrow(Errors.INVALID_HAND_DEAL);
+		});
+
+		test('Conserva a carta quando a rodada rejeita a jogada', () => {
+			const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal);
+			const round = hand.currentRound!;
+			const rejection = jest.spyOn(round, 'playCard').mockReturnValue(round);
+
+			try {
+				expect(hand.playCard(MoveBuilder.create(anaPlayer, ace).now())).toBe(hand);
+				expect(hand.availableCardsFor(anaPlayer.id.value)).toEqual([ace, queen]);
+			} finally {
+				rejection.mockRestore();
+			}
+		});
+
+		test('Bloqueia jogadas com truco pendente e exige o fluxo de cartas para registrar rodadas', () => {
+			const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal);
+			const move = MoveBuilder.create(anaPlayer, ace).now();
+			const pendingHand = hand.requestTruco(teamA.id.value);
+			const externalRound = RoundBuilder.create(teamA, teamB, ranking)
+				.withMoves(move, MoveBuilder.create(player2, king).now())
+				.now();
+
+			expect(pendingHand.playCard(move)).toBe(pendingHand);
+			expect(hand.registerRound(externalRound)).toBe(hand);
+
+			const handWithoutCards = Hand.initialize(teamA, teamB);
+			expect(handWithoutCards.availableCardsFor(anaPlayer.id.value)).toEqual([]);
+			expect(handWithoutCards.nextPlayerId).toBeUndefined();
+			expect(handWithoutCards.playCard(move)).toBe(handWithoutCards);
+		});
+	});
+
 	const firstWinForTeamA = RoundBuilder.create(teamA, teamB, ranking)
 		.withMoves(
 			MoveBuilder.create(anaPlayer, CardBuilder.create('Q', 'hearts').now()).now(),

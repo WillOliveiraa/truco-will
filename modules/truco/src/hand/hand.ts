@@ -1,5 +1,10 @@
-import type { Round } from '@/round';
+import type { Card } from '@/card';
+import type { Move } from '@/move';
+import { Round } from '@/round';
+import type { CardRanking } from '@/shared/card-ranking';
 import type { TResultType } from '@/shared/constants';
+import Errors from '@/shared/constants/errors';
+import ErrorValidation from '@/shared/error/erro-validation';
 import { Entity, type EntityProps } from '@/shared/vo/entity';
 import { Team, type ITeamProps } from '@/team';
 
@@ -36,6 +41,17 @@ type TResult = {
 	readonly teamId?: string;
 };
 
+export interface PlayerCards {
+	readonly playerId: string;
+	readonly cards: readonly Card[];
+}
+
+interface HandPlay {
+	readonly players: readonly PlayerCards[];
+	readonly round: Round;
+	readonly ranking: CardRanking;
+}
+
 export interface IHandProps extends EntityProps {
 	teamA: ITeamProps;
 	teamB: ITeamProps;
@@ -43,6 +59,7 @@ export interface IHandProps extends EntityProps {
 	handScore?: number;
 	result?: TResult;
 	trucoRequest?: TTrucoRequest;
+	play?: HandPlay;
 }
 
 export class Hand extends Entity<Hand, IHandProps> {
@@ -67,19 +84,96 @@ export class Hand extends Entity<Hand, IHandProps> {
 		return new Hand({ teamA: teamA.props, teamB: teamB.props, handScore });
 	}
 
+	static initializeWithCards(
+		teamA: Team,
+		teamB: Team,
+		ranking: CardRanking,
+		playersInTurnOrder: readonly PlayerCards[],
+	): Hand {
+		const round = Round.initialize(teamA, teamB, ranking);
+		const participantIds = [...teamA.playerIds, ...teamB.playerIds];
+		const playerIds = new Set(playersInTurnOrder.map(({ playerId }) => playerId));
+		const cards = playersInTurnOrder.flatMap((player) => player.cards);
+		const hasEveryPlayerOnce =
+			playersInTurnOrder.length === participantIds.length && participantIds.every((id) => playerIds.has(id.value));
+		const hasUniqueCards =
+			new Set(cards.map(({ rank, suit }) => `${rank}:${suit}`)).size === cards.length &&
+			new Set(cards.map(({ id }) => id.value)).size === cards.length;
+		if (!hasEveryPlayerOnce || !hasUniqueCards) ErrorValidation.throw(Errors.INVALID_HAND_DEAL);
+
+		const players = Object.freeze(
+			playersInTurnOrder.map(({ playerId, cards }) => Object.freeze({ playerId, cards: Object.freeze([...cards]) })),
+		);
+		const play = Object.freeze({ players, round, ranking });
+		return new Hand({ teamA: teamA.props, teamB: teamB.props, play });
+	}
+
+	get currentRound(): Round | undefined {
+		return this.isFinished ? undefined : this.props.play?.round;
+	}
+
+	get nextPlayerId(): string | undefined {
+		const play = this.props.play;
+		return play && !this.isFinished ? play.players[play.round.moves.length].playerId : undefined;
+	}
+
+	availableCardsFor(playerId: string): readonly Card[] {
+		return this.props.play?.players.find((player) => player.playerId === playerId)?.cards ?? [];
+	}
+
+	playCard(move: Move): Hand {
+		const play = this.props.play;
+		const playerId = move.player.id.value;
+		if (!play || this.hasPendingTruco || this.nextPlayerId !== playerId) return this;
+
+		const availableCards = this.availableCardsFor(playerId);
+		const ownsCard = availableCards.some((card) => card.id.equals(move.card.id) && card.equals(move.card));
+		if (!ownsCard) return this;
+
+		const round = play.round.playCard(move);
+		if (round === play.round) return this;
+
+		const remainingCards = Object.freeze(availableCards.filter((card) => !card.id.equals(move.card.id)));
+		const players = Object.freeze(
+			play.players.map((player) =>
+				player.playerId === playerId ? Object.freeze({ playerId, cards: remainingCards }) : player,
+			),
+		);
+		const updatedPlay = Object.freeze({ ...play, players, round });
+		if (!round.isFinishedStatus) return this.clone({ ...this.props, play: updatedPlay });
+
+		return this.recordRound(round, updatedPlay);
+	}
+
 	registerRound(round: Round): Hand {
 		const hasSameTeams = round.teamA.equals(this.teamA) && round.teamB.equals(this.teamB);
 		const isRoundFinished = round.isFinishedStatus;
 		const isRoundAlreadyRegistered = this.rounds.some((registeredRound) => registeredRound.equals(round));
-		const hasPendingTruco = this.trucoRequest?.status === TRUCO_REQUEST_STATUS.PENDING;
 		const canRegisterRound =
-			!this.isFinished && !hasPendingTruco && isRoundFinished && hasSameTeams && !isRoundAlreadyRegistered;
+			!this.props.play &&
+			!this.isFinished &&
+			!this.hasPendingTruco &&
+			isRoundFinished &&
+			hasSameTeams &&
+			!isRoundAlreadyRegistered;
 
 		if (!canRegisterRound) return this;
 
+		return this.recordRound(round);
+	}
+
+	private recordRound(round: Round, play?: HandPlay): Hand {
 		const rounds = [...this.rounds, round];
 		const result = this.resolveResult(round);
-		return this.clone({ ...this.props, rounds, result });
+		const nextPlay =
+			play && !result
+				? Object.freeze({ ...play, round: Round.initialize(this.teamA, this.teamB, play.ranking) })
+				: play;
+		return this.clone({ ...this.props, rounds, result, play: nextPlay });
+	}
+
+	private get hasPendingTruco(): boolean {
+		return this.trucoRequest?.status === TRUCO_REQUEST_STATUS.PENDING;
 	}
 
 	private resolveResult(round: Round): IHandProps['result'] {

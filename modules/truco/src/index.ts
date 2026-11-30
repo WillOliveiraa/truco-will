@@ -1,4 +1,5 @@
 export { Card } from '@/card/card';
+export { Deck } from '@/deck';
 export { Hand } from '@/hand';
 export type { PlayerCards } from '@/hand';
 export { Match } from '@/match';

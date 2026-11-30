@@ -27,6 +27,8 @@ const INITIAL_HAND_SCORE = 1;
 const TRUCO_SCORE = 3;
 const NEXT_TRUCO_SCORE: Readonly<Partial<Record<number, number>>> = {
 	[TRUCO_SCORE]: 6,
+	6: 9,
+	9: 12,
 };
 
 type TResult = {

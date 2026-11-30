@@ -103,6 +103,31 @@ describe('Partida (Match)', () => {
 		expect(finishedMatch.registerScore(winningHands[12])).toBe(finishedMatch);
 	});
 
+	test('A equipe B vence a partida ao ganhar uma mão valendo doze pontos', () => {
+		const rounds = (['hearts', 'spades'] as const).map((suit, index) =>
+			RoundBuilder.create(teamA, teamB, ranking)
+				.withMoves(
+					MoveBuilder.create(anaPlayer, CardBuilder.create(index === 0 ? '3' : '2', 'clubs').now()).now(),
+					MoveBuilder.create(player2, CardBuilder.create('Q', suit).now()).now(),
+				)
+				.now(),
+		);
+		const finishedHand = HandBuilder.create(teamA, teamB)
+			.now()
+			.requestTruco(teamA.id.value)
+			.increaseTruco(teamB.id.value)
+			.increaseTruco(teamA.id.value)
+			.increaseTruco(teamB.id.value)
+			.acceptTruco(teamA.id.value)
+			.registerRound(rounds[0])
+			.registerRound(rounds[1]);
+		const finishedMatch = MatchBuilder.create(teamA, teamB).now().registerScore(finishedHand);
+
+		expect(finishedMatch.teamWon).toBe(teamB.id.value);
+		expect(finishedMatch.score.teamA.score).toBe(0);
+		expect(finishedMatch.score.teamB.score).toBe(12);
+	});
+
 	test('Atualiza o placar para um a um quando cada equipe vence uma mão', () => {
 		const firstHand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA, secondWinForTeamA).now();
 		const firstWinForTeamB = RoundBuilder.create(teamA, teamB, ranking)

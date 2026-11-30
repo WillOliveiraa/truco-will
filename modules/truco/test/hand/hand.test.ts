@@ -348,6 +348,7 @@ describe('Mão (Hand)', () => {
 		const pendingHand = hand.requestTruco(teamA.id.value);
 
 		expect(pendingHand.trucoRequest?.status).toBe(TRUCO_REQUEST_STATUS.PENDING);
+		expect(pendingHand.requestTruco(teamB.id.value)).toBe(pendingHand);
 		expect(pendingHand.registerRound(secondWinForTeamA)).toBe(pendingHand);
 		expect(pendingHand.rounds).toEqual([firstWinForTeamA]);
 		expect(pendingHand.isFinished).toBe(false);
@@ -378,7 +379,7 @@ describe('Mão (Hand)', () => {
 		});
 		expect(raisedHand.rounds).toEqual([firstWinForTeamA]);
 		expect(raisedHand.registerRound(secondWinForTeamA)).toBe(raisedHand);
-		expect(raisedHand.increaseTruco(teamA.id.value)).toBe(raisedHand);
+		expect(raisedHand.increaseTruco(teamB.id.value)).toBe(raisedHand);
 
 		const acceptedHand = raisedHand.acceptTruco(teamA.id.value);
 		expect(acceptedHand.handScore).toBe(6);
@@ -387,5 +388,44 @@ describe('Mão (Hand)', () => {
 		const declinedHand = raisedHand.declineTruco(teamA.id.value);
 		expect(declinedHand.handScore).toBe(3);
 		expect(declinedHand.result).toEqual({ type: 'win', teamId: teamB.id.value });
+	});
+
+	test('Alterna as equipes nos pedidos de nove e doze e encerra os aumentos em doze', () => {
+		const hand = HandBuilder.create(teamA, teamB).now();
+		const sixRequested = hand.requestTruco(teamA.id.value).increaseTruco(teamB.id.value);
+		const nineRequested = sixRequested.increaseTruco(teamA.id.value);
+
+		expect(nineRequested.handScore).toBe(6);
+		expect(nineRequested.trucoRequest).toEqual({
+			teamId: teamA.id.value,
+			status: TRUCO_REQUEST_STATUS.PENDING,
+			score: 9,
+		});
+		expect(nineRequested.declineTruco(teamB.id.value)).toMatchObject({
+			handScore: 6,
+			isFinished: true,
+			result: { type: 'win', teamId: teamA.id.value },
+		});
+
+		const nineAccepted = nineRequested.acceptTruco(teamB.id.value);
+		expect(nineAccepted.handScore).toBe(9);
+
+		const twelveRequested = nineAccepted.increaseTruco(teamB.id.value);
+		expect(twelveRequested.handScore).toBe(9);
+		expect(twelveRequested.trucoRequest).toEqual({
+			teamId: teamB.id.value,
+			status: TRUCO_REQUEST_STATUS.PENDING,
+			score: 12,
+		});
+		expect(twelveRequested.declineTruco(teamA.id.value)).toMatchObject({
+			handScore: 9,
+			isFinished: true,
+			result: { type: 'win', teamId: teamB.id.value },
+		});
+		expect(twelveRequested.increaseTruco(teamA.id.value)).toBe(twelveRequested);
+
+		const twelveAccepted = twelveRequested.acceptTruco(teamA.id.value);
+		expect(twelveAccepted.handScore).toBe(12);
+		expect(twelveAccepted.increaseTruco(teamA.id.value)).toBe(twelveAccepted);
 	});
 });

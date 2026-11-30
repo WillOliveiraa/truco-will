@@ -357,4 +357,35 @@ describe('Mão (Hand)', () => {
 		expect(finishedHand.rounds).toEqual([firstWinForTeamA, secondWinForTeamA]);
 		expect(finishedHand.isFinished).toBe(true);
 	});
+
+	test.each([
+		{ description: 'ao responder ao truco pendente', acceptFirst: false },
+		{ description: 'depois de aceitar o truco', acceptFirst: true },
+	])('A equipe adversária pode pedir seis $description', ({ acceptFirst }) => {
+		const hand = HandBuilder.create(teamA, teamB).withRounds(firstWinForTeamA).now();
+		const requestedHand = hand.requestTruco(teamA.id.value);
+		const handBeforeRaise = acceptFirst ? requestedHand.acceptTruco(teamB.id.value) : requestedHand;
+
+		expect(hand.increaseTruco(teamB.id.value)).toBe(hand);
+		expect(handBeforeRaise.increaseTruco(teamA.id.value)).toBe(handBeforeRaise);
+		const raisedHand = handBeforeRaise.increaseTruco(teamB.id.value);
+
+		expect(raisedHand.handScore).toBe(3);
+		expect(raisedHand.trucoRequest).toEqual({
+			teamId: teamB.id.value,
+			status: TRUCO_REQUEST_STATUS.PENDING,
+			score: 6,
+		});
+		expect(raisedHand.rounds).toEqual([firstWinForTeamA]);
+		expect(raisedHand.registerRound(secondWinForTeamA)).toBe(raisedHand);
+		expect(raisedHand.increaseTruco(teamA.id.value)).toBe(raisedHand);
+
+		const acceptedHand = raisedHand.acceptTruco(teamA.id.value);
+		expect(acceptedHand.handScore).toBe(6);
+		expect(acceptedHand.trucoRequest?.status).toBe(TRUCO_REQUEST_STATUS.FINISHED);
+
+		const declinedHand = raisedHand.declineTruco(teamA.id.value);
+		expect(declinedHand.handScore).toBe(3);
+		expect(declinedHand.result).toEqual({ type: 'win', teamId: teamB.id.value });
+	});
 });

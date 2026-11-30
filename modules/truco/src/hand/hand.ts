@@ -25,6 +25,9 @@ type TTrucoRequest = {
 
 const INITIAL_HAND_SCORE = 1;
 const TRUCO_SCORE = 3;
+const NEXT_TRUCO_SCORE: Readonly<Partial<Record<number, number>>> = {
+	[TRUCO_SCORE]: 6,
+};
 
 type TResult = {
 	readonly type: TResultType;
@@ -126,6 +129,20 @@ export class Hand extends Entity<Hand, IHandProps> {
 		const trucoRequest = Object.freeze({ ...request, status: TRUCO_REQUEST_STATUS.FINISHED });
 
 		return this.clone({ ...this.props, handScore: request.score, trucoRequest });
+	}
+
+	increaseTruco(teamId: string): Hand {
+		const previousRequest = this.trucoRequest;
+		if (!previousRequest) return this;
+
+		const isOpposingTeam = this.hasTeam(teamId) && teamId !== previousRequest.teamId;
+		const nextScore = NEXT_TRUCO_SCORE[previousRequest.score];
+		const canRaiseTruco = !this.isFinished && isOpposingTeam && nextScore !== undefined;
+		if (!canRaiseTruco) return this;
+
+		// Retrucar aceita a aposta anterior e deixa o novo valor pendente.
+		const trucoRequest = Object.freeze({ teamId, status: TRUCO_REQUEST_STATUS.PENDING, score: nextScore });
+		return this.clone({ ...this.props, handScore: previousRequest.score, trucoRequest });
 	}
 
 	declineTruco(teamId: string): Hand {

@@ -11,14 +11,20 @@ A linguagem do jogo orienta o modelo. Uma **jogada** associa um jogador a uma ca
 | [`Match`](modules/truco/src/match/match.ts) | Registra mãos, soma os pontos à equipe vencedora e encerra a partida quando uma equipe atinge pelo menos 12 pontos. |
 | [`Hand`](modules/truco/src/hand/hand.ts) | Controla as cartas disponíveis e a vez de jogar em mãos iniciadas com cartas. Apura o resultado da mão e conduz o pedido, o aceite, a recusa e os aumentos do truco. |
 | [`Round`](modules/truco/src/round/round.ts) | Registra as jogadas de jogadores inscritos e determina a equipe vencedora ou o empate. Aceita equipes de um, dois ou três jogadores por lado. |
-| [`Deck`](modules/truco/src/deck/deck.ts) | Cria o baralho paulista de 40 cartas, com uma carta de cada valor por naipe. |
+| [`Deck`](modules/truco/src/deck/deck.ts) | Cria e embaralha o baralho paulista de 40 cartas, distribui três cartas por jogador e separa a vira. |
 
 - **Entidades e objetos de valor.** `Match`, `Hand` e `Round` têm identidade própria. `Id` e `Nickname` encapsulam validação e regras de seus valores. As regras de jogo são acionadas por operações como `playCard`, `registerRound`, `requestTruco` e `registerScore`.
 - **Transições de estado.** Uma jogada ou pontuação aceita retorna uma nova versão da entidade, com o mesmo ID. Isso permite testar o estado anterior e o resultado de cada operação. A mão só consome uma carta depois que a rodada aceita a jogada.
 - **Estratégia de comparação.** `Round` recebe o contrato [`CardRanking`](modules/truco/src/shared/card-ranking.ts). [`PaulistaCardRanking`](modules/truco/src/shared/paulista-card-ranking.ts) usa a vira para determinar as manilhas. Uma futura estratégia para o Truco Mineiro pode reutilizar o fluxo de comparação da rodada.
 - **Valor da mão e placar.** A mão começa valendo um ponto. Um pedido pendente propõe o valor seguinte na sequência de 3, 6, 9 e 12. Se a adversária corre, quem pediu vence pelo valor já aceito. A partida usa o valor final da mão para atualizar o placar.
 
-O baralho já pode ser criado. As mãos jogáveis recebem as cartas e a ordem dos jogadores explicitamente. Embaralhamento, distribuição automática e escolha de quem abre cada rodada ficam para etapas futuras.
+Para iniciar uma mão, informe os IDs dos jogadores na ordem em que jogam. O baralho distribui uma carta por vez, em três passagens. A carta seguinte é a vira, usada para criar o ranking da mão.
+
+```ts
+const deal = Deck.createPaulista().shuffle().dealCards(playerIdsInTurnOrder);
+const ranking = new PaulistaCardRanking(deal.turnCard);
+const hand = Hand.initializeWithCards(teamA, teamB, ranking, deal.players);
+```
 
 ## Executar localmente
 
